@@ -1,0 +1,536 @@
+<!-- free signals: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoMapper - OMNI-RADAR (OMEGA)</title>
+    
+    <!-- Tích hợp Thư viện Bản đồ Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Tích hợp Thư viện Chart.js & Mermaid.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad: false, theme: 'dark'});</script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;700&display=swap');
+        
+        body {
+            background-color: #030005; color: #00ffcc;
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; min-height: 100vh;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Toán học chìm làm nền */
+        .math-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -2; opacity: 0.04; pointer-events: none;
+            background-image: 
+                url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><text x="10" y="50" fill="%23fff" font-size="20" font-family="monospace">C ≡ M^e (mod n)</text><text x="50" y="150" fill="%23fff" font-size="18" font-family="monospace">a^(p-1) ≡ 1 (mod p)</text><text x="200" y="80" fill="%23fff" font-size="22" font-family="monospace">As ≡ e (mod q)</text><text x="100" y="250" fill="%23fff" font-size="16" font-family="monospace">H(m || k) ⊕ k2</text><text x="250" y="300" fill="%23fff" font-size="19" font-family="monospace">Shor: O((log N)^3)</text></svg>');
+        }
+        
+        /* Hiệu ứng Scanline CRT giả lập màn hình quân sự */
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%; z-index: -1; pointer-events: none;
+        }
+        
+        /* Navbar Styles */
+        .navbar {
+            background: rgba(10, 0, 20, 0.8); padding: 10px 20px; display: flex; justify-content: center;
+            gap: 20px; border-bottom: 2px solid #00ffcc; margin-bottom: 25px;
+            backdrop-filter: blur(5px); box-shadow: 0 5px 20px rgba(0, 255, 204, 0.2);
+        }
+        .nav-btn {
+            background: rgba(0,0,0,0.5); color: #555; text-decoration: none; padding: 12px 25px;
+            font-family: 'Orbitron', sans-serif; font-weight: bold; border: 1px solid #555; 
+            transition: 0.3s; text-transform: uppercase; letter-spacing: 2px;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%);
+        }
+        .nav-btn:hover, .nav-btn.active { 
+            background: #00ffcc; color: #000; box-shadow: 0 0 20px #00ffcc; border-color: #00ffcc; 
+        }
+        .nav-btn.attack { color: #ff0055; border-color: #ff0055; }
+        .nav-btn.attack:hover { background: #ff0055; color: #fff; box-shadow: 0 0 20px #ff0055; }
+
+        h1 { 
+            text-align: center; color: #00ffcc; text-shadow: 0 0 15px #00ffcc, 0 0 30px #00aaff; 
+            letter-spacing: 5px; font-family: 'Orbitron', sans-serif; margin-bottom: 30px;
+        }
+        
+        .control-panel { 
+            text-align: center; margin-bottom: 30px; 
+            display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        
+        input[type="text"] {
+            background: rgba(0,0,0,0.8); color: #00ffcc; border: 1px solid #00ffcc;
+            padding: 15px 20px; width: 100%; max-width: 400px; font-family: inherit; font-size: 16px;
+            outline: none; box-shadow: inset 0 0 10px rgba(0,255,204,0.2);
+            transition: 0.3s; box-sizing: border-box;
+        }
+        input[type="text"]:focus { box-shadow: 0 0 15px rgba(0,255,204,0.5), inset 0 0 15px rgba(0,255,204,0.5); }
+        
+        button.btn-activate {
+            background: transparent; color: #ff0055; border: 2px solid #ff0055;
+            padding: 15px 30px; cursor: pointer; font-family: 'Orbitron', sans-serif; 
+            font-weight: bold; transition: 0.3s; letter-spacing: 2px; box-sizing: border-box;
+        }
+        button.btn-activate:hover { background: #ff0055; color: #fff; box-shadow: 0 0 25px #ff0055; }
+        
+        /* Layout Tổng (Grid) */
+        .dashboard-grid {
+            display: flex; flex-wrap: wrap; gap: 25px; flex: 1; min-height: 500px;
+        }
+        
+        /* Box chung */
+        .cyber-box {
+            background: rgba(0, 10, 20, 0.6); border: 1px solid #333;
+            position: relative; backdrop-filter: blur(4px);
+        }
+        .cyber-box::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 10px; height: 10px;
+            border-top: 2px solid; border-left: 2px solid;
+        }
+        .cyber-box::after {
+            content: ''; position: absolute; bottom: 0; right: 0; width: 10px; height: 10px;
+            border-bottom: 2px solid; border-right: 2px solid;
+        }
+        
+        /* Cửa sổ Bản đồ Vệ tinh (Bên trái) */
+        #map-container {
+            flex: 1 1 400px; min-height: 450px;
+            border-color: #00aaff; box-shadow: 0 0 30px rgba(0, 170, 255, 0.15);
+        }
+        #map-container::before, #map-container::after { border-color: #00aaff; }
+        
+        /* Cột bên phải (Chứa Log và Jarvis) */
+        .right-panel { flex: 1 1 400px; display: flex; flex-direction: column; gap: 25px; min-width: 0; }
+
+        /* Cửa sổ Log dữ liệu Python (Phía trên phải) */
+        .terminal-box {
+            flex: 2; border-color: #00ffcc; padding: 20px; overflow-y: auto; overflow-x: hidden;
+            box-shadow: inset 0 0 20px rgba(0, 255, 204, 0.05); height: 250px; max-height: 300px;
+            word-wrap: break-word; overflow-wrap: break-word; word-break: break-all;
+        }
+        .terminal-box::before, .terminal-box::after { border-color: #00ffcc; }
+
+        /* Cửa sổ Jarvis AI (Phía dưới phải) */
+        .jarvis-box {
+            flex: 1.5; border-color: #ff00ff; padding: 20px; overflow-y: auto; overflow-x: hidden;
+            box-shadow: inset 0 0 20px rgba(255, 0, 255, 0.05); height: 200px; max-height: 250px;
+            color: #ffccff; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word;
+        }
+        .jarvis-box::before, .jarvis-box::after { border-color: #ff00ff; }
+        
+        /* Khu vực Đồ họa (Nằm dưới cùng) */
+        .holo-grid { display: flex; flex-wrap: wrap; gap: 25px; margin-top: 25px; min-height: 380px; }
+        
+        .holo-box {
+            flex: 1 1 400px; padding: 20px; overflow-y: auto; overflow-x: hidden; height: 350px; max-height: 400px;
+        }
+        /* Chart Box */
+        .chart-box { border-color: #ff9900; background: rgba(30, 15, 0, 0.6); box-shadow: inset 0 0 20px rgba(255, 153, 0, 0.1); }
+        .chart-box::before, .chart-box::after { border-color: #ff9900; }
+        
+        /* Mermaid Box */
+        .mermaid-box { border-color: #ff0055; background: rgba(30, 0, 10, 0.6); box-shadow: inset 0 0 20px rgba(255, 0, 85, 0.1); }
+        .mermaid-box::before, .mermaid-box::after { border-color: #ff0055; }
+        
+        /* Tiêu đề các Box */
+        .box-title {
+            font-family: 'Orbitron', sans-serif; font-size: 1.1rem;
+            color: #fff; font-weight: bold; margin-bottom: 15px; padding-bottom: 8px;
+            text-transform: uppercase; letter-spacing: 1px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .log-title { border-bottom: 1px solid #00ffcc; color: #00ffcc; text-shadow: 0 0 10px #00ffcc; }
+        .jarvis-title { border-bottom: 1px solid #ff00ff; color: #ff00ff; text-shadow: 0 0 10px #ff00ff; }
+        .crack-title { border-bottom: 1px solid #ff9900; color: #ff9900; text-shadow: 0 0 10px #ff9900; }
+        .mermaid-title { border-bottom: 1px solid #ff0055; color: #ff0055; text-shadow: 0 0 10px #ff0055; }
+
+        .log-entry { margin-bottom: 8px; font-size: 14px; line-height: 1.4; word-wrap: break-word; overflow-wrap: break-word; word-break: break-all; }
+        .log-time { color: #555; font-size: 0.8rem; margin-right: 10px;}
+        
+        #crack-chart-container { height: 250px; position: relative; width: 100%; }
+        #mermaid-container { text-align: center; width: 100%; overflow: hidden; }
+        #mermaid-container svg { max-width: 100%; height: auto; }
+        
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+
+        /* Hiệu ứng Hồng tâm nhấp nháy trên Bản đồ */
+        .pulsing-icon {
+            border-radius: 50%; background: #ff003c;
+            box-shadow: 0 0 10px #ff003c, 0 0 20px #ff003c, 0 0 40px #ff003c;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(2.5); opacity: 0; } }
+
+        /* Đảo ngược màu bản đồ cho hợp tông Dark Mode */
+        .leaflet-layer, .leaflet-control-zoom-in, .leaflet-control-zoom-out, .leaflet-control-attribution {
+            filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(150%);
+        }
+
+        /* DOS Independent Button */
+        .dos-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 5px 10px;
+            font-size: 0.9rem;
+            text-shadow: 0 0 10px #fff;
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+            z-index: 1000; /* Nằm đè lên cả bản đồ */
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .dos-btn:hover {
+            background: #fff;
+            color: #000;
+            box-shadow: 0 0 25px #fff;
+        }
+
+        /* Tracker Independent Button */
+        .tracker-btn {
+            position: absolute;
+            top: 60px;
+            left: 20px; /* Dưới nút DOS */
+            background: rgba(0, 255, 255, 0.1);
+            color: #0ff;
+            border: 2px solid #0ff;
+            padding: 5px 10px;
+            font-size: 0.9rem;
+            text-shadow: 0 0 10px #0ff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            z-index: 1000;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .tracker-btn:hover {
+            background: #0ff;
+            color: #000;
+            box-shadow: 0 0 25px #0ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="math-bg"></div>
+    <div class="scanlines"></div>
+
+    <!-- DOS BUTTON TRÊN RADAR -->
+    <button class="dos-btn" onclick="runDosRadar()">🌩️ KÍCH HOẠT DOS ĐỘC LẬP</button>
+    <!-- TRACKER BUTTON TRÊN RADAR -->
+    <button class="tracker-btn" onclick="runTrackerRadar()">🛰️ THEO DÕI VỆ TINH OMNI-TRACKER</button>
+
+    <div class="navbar">
+        <a href="/" class="nav-btn active">RADAR TRINH SÁT (OMNI)</a>
+        <a href="/attack_lab" class="nav-btn attack">PHÒNG THÍ NGHIỆM VŨ KHÍ</a>
+    </div>
+
+    <h1>👁️ OMNI-RADAR: CRYPTOGRAPHIC OVERSIGHT 👁️</h1>
+    
+    <div class="control-panel">
+        <input type="text" id="target" placeholder="[ Nhập Mục tiêu Khai thác - VD: target.com ]">
+        <button class="btn-activate" onclick="startScan()">KÍCH HOẠT RADAR TỔNG LỰC</button>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Khu vực hiển thị Bản đồ (Trái) -->
+        <div id="map-container" class="cyber-box"></div>
+        
+        <!-- Cột Phải -->
+        <div class="right-panel">
+            <!-- Khu vực hiển thị Log Console -->
+            <div class="cyber-box terminal-box" id="log-console">
+                <div class="box-title log-title">
+                    <span>HỆ THỐNG LÕI (PYTHON KERNEL)</span>
+                    <span style="font-size: 0.8rem; font-family: monospace;">PORT: 443/22</span>
+                </div>
+                <div class="log-entry">
+                    <span class="log-time">[SYSTEM]</span> <span style="color: #88ccff;">ĐANG CHỜ LỆNH TỪ CHỈ HUY TỐI CAO...</span><span class="blink">_</span>
+                </div>
+            </div>
+
+            <!-- Khu vực hiển thị Jarvis AI -->
+            <div class="cyber-box jarvis-box" id="jarvis-console">
+                <div class="box-title jarvis-title">
+                    <span>AGENTIC AI SOC (PHI-3 ANALYST)</span>
+                    <span style="font-size: 0.8rem; font-family: monospace;">NEURAL NETWORK: ACTIVE</span>
+                </div>
+                <div id="jarvis-content" style="font-size: 14px; line-height: 1.5; color: #eebbff;">
+                    [Đang ở trạng thái ngủ đông] Chờ dữ liệu luồng mã hóa (Encrypted Traffic) để phân tích...
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- KHU VỰC ĐỒ HỌA MÔ PHỎNG -->
+    <div class="holo-grid">
+        <!-- Panel 1: Biểu đồ thời gian bẻ khóa -->
+        <div class="cyber-box holo-box chart-box">
+            <div class="box-title crack-title">
+                <span>MA TRẬN PHÁ KHÓA (CRACK TIME MATRIX)</span>
+            </div>
+            <div id="crack-chart-container">
+                <canvas id="crackChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Panel 2: Sơ đồ phòng thủ tự động -->
+        <div class="cyber-box holo-box mermaid-box">
+            <div class="box-title mermaid-title">
+                <span>SA BÀN TÁC CHIẾN (ATTACK SURFACE GRAPH)</span>
+            </div>
+            <div id="mermaid-container">
+                <!-- Sơ đồ Mermaid sẽ render ở đây -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var map = L.map('map-container', { zoomControl: false }).setView([20.0, 0.0], 2);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+        var currentMarker = null;
+
+        // Auto load mục tiêu đã lưu
+        window.onload = function() {
+            const savedTarget = localStorage.getItem('omega_target');
+            if(savedTarget) {
+                document.getElementById('target').value = savedTarget;
+            }
+        };
+
+        function addLog(msg) {
+            const time = new Date().toISOString().substring(11, 19); // Lấy HH:MM:SS
+            let colorCode = "#00ffcc";
+            if (msg.includes("[-]")) colorCode = "#ff0055";
+            else if (msg.includes("[WARNING]")) colorCode = "#ff9900";
+            else if (msg.includes("[+]")) colorCode = "#00ffcc";
+            else if (msg.includes("[*]")) colorCode = "#88ccff";
+
+            const logHTML = `<div class="log-entry" style="color: ${colorCode};"><span class="log-time">[${time}]</span> ${msg}</div>`;
+            const consoleDiv = document.getElementById('log-console');
+            consoleDiv.insertAdjacentHTML('beforeend', logHTML);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        async function startScan() {
+            const target = document.getElementById('target').value;
+            if (!target) { alert("Thiếu tọa độ mục tiêu!"); return; }
+
+            // Lưu mục tiêu vào não bộ cục bộ để qua tab Attack Lab lấy
+            localStorage.setItem('omega_target', target);
+
+            document.getElementById('jarvis-content').innerHTML = `[AGENTIC AI] Đang tiếp nhận và phân tích rủi ro của ${target}... <span class="blink">_</span>`;
+            document.getElementById('crack-chart-container').innerHTML = '<canvas id="crackChart"></canvas>';
+            document.getElementById('mermaid-container').innerHTML = '';
+            
+            addLog(`[!] ĐANG KÍCH HOẠT VỆ TINH GEO-IP ĐỂ DÒ TÌM [${target}]...`);
+            
+            try {
+                // GeoIP
+                const geo_res = await fetch(`http://ip-api.com/json/${target}`);
+                const data = await geo_res.json();
+                
+                if (data.status === 'success') {
+                    addLog(`[+] ĐÃ TÌM THẤY MÁY CHỦ TẠI: ${data.country} (${data.city})`);
+                    if (currentMarker) { map.removeLayer(currentMarker); }
+                    map.flyTo([data.lat, data.lon], 12, { animate: true, duration: 2.5 });
+                    
+                    setTimeout(() => {
+                        const pulseIcon = L.divIcon({ className: 'pulsing-icon', iconSize: [20, 20] });
+                        currentMarker = L.marker([data.lat, data.lon], {icon: pulseIcon}).addTo(map);
+                        currentMarker.bindPopup(`<b>${target}</b><br>ISP: ${data.isp}`).openPopup();
+                        addLog(`[GEO-IP] ĐÃ KHÓA HỒNG TÂM VÀO MỤC TIÊU!`);
+                    }, 2500);
+                } else { addLog(`[-] Không thể định vị mục tiêu trên vệ tinh.`); }
+
+                // SSE Stream
+                addLog("[*] BẮT ĐẦU TRÍCH XUẤT LUỒNG MẬT MÃ TẦNG THẤP (RAW SOCKETS)...");
+                const eventSource = new EventSource(`/scan_stream?target=${encodeURIComponent(target)}`);
+                let fullLog = "";
+                
+                eventSource.onmessage = async function(event) {
+                    if (event.data === "[DONE]") {
+                        eventSource.close();
+                        addLog("[+] HOÀN TẤT TRÍCH XUẤT. ĐẨY DỮ LIỆU SANG BỘ NÃO AI.");
+                        
+                        // Chuyển Log cho LLM
+                        const formData = new FormData();
+                        formData.append('target', target);
+                        formData.append('log_data', fullLog);
+                        
+                        const jarvis_res = await fetch('/jarvis', { method: 'POST', body: formData });
+                        const jarvis_data = await jarvis_res.json();
+                        
+                        try {
+                            const parsedData = JSON.parse(jarvis_data.reply);
+                            
+                            document.getElementById('jarvis-content').innerHTML = parsedData.analysis || "Hoàn tất phân tích.";
+                            
+                            if(parsedData.mermaid) {
+                                const mContainer = document.getElementById('mermaid-container');
+                                mContainer.innerHTML = ''; // Clear old chart
+                                
+                                const id = 'mermaid-graph-' + Date.now();
+                                
+                                try {
+                                    mermaid.render(id, parsedData.mermaid).then((result) => {
+                                        mContainer.innerHTML = result.svg;
+                                    });
+                                } catch (e) {
+                                    mContainer.innerHTML = "<span style='color:red'>Lỗi vẽ sơ đồ: " + e.message + "</span>";
+                                }
+                            }
+                            
+                            if(parsedData.crack_time_botnet !== undefined && parsedData.crack_time_quantum !== undefined) {
+                                const ctx = document.getElementById('crackChart').getContext('2d');
+                                
+                                if (window.crackChartInstance) {
+                                    window.crackChartInstance.destroy();
+                                }
+                                
+                                window.crackChartInstance = new Chart(ctx, {
+                                    type: 'bar',
+                                    data: {
+                                        labels: ['Botnet Khổng Lồ', 'Siêu máy tính Lượng tử'],
+                                        datasets: [{
+                                            label: 'Thời gian bẻ khóa (Giờ)',
+                                            data: [parsedData.crack_time_botnet, parsedData.crack_time_quantum],
+                                            backgroundColor: ['rgba(255, 0, 85, 0.7)', 'rgba(0, 170, 255, 0.7)'],
+                                            borderColor: ['rgba(255, 0, 85, 1)', 'rgba(0, 170, 255, 1)'],
+                                            borderWidth: 1
+                                        }]
+                                    },
+                                    options: {
+                                        responsive: true, maintainAspectRatio: false,
+                                        scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { display: false } } },
+                                        plugins: { legend: { labels: { color: '#fff', font: { family: 'Orbitron' } } } },
+                                        color: '#fff'
+                                    }
+                                });
+                            }
+                        } catch (parseErr) {
+                            document.getElementById('jarvis-content').innerHTML = jarvis_data.reply;
+                        }
+                        
+                        addLog(`[+] AI Agentic SOC đã hoàn tất kết xuất đồ họa Holographic!`);
+                        return;
+                    }
+                    
+                    addLog(event.data);
+                    fullLog += event.data + "\n";
+                };
+                
+                eventSource.onerror = function(err) {
+                    eventSource.close();
+                    addLog(`[+] Bão tố đã qua đi. Mục tiêu biến mất khỏi bản đồ.`, 'color: #ff0055;');
+                };
+
+            } catch (err) {
+                addLog(`[-] Lỗi hệ thống: ${err.message}`);
+                document.getElementById('jarvis-content').innerHTML = "[!] LỖI GIAO TIẾP VỚI AGENTIC AI.";
+            }
+        }
+
+        // Hàm gọi GPS Tracker
+        let trackerMarker = null;
+
+        async function runTrackerRadar() {
+            const target = document.getElementById('target').value.trim() || 'Mục tiêu ẩn danh';
+            
+            const logConsole = document.getElementById('log-console');
+            while (logConsole.children.length > 1) {
+                logConsole.removeChild(logConsole.lastChild);
+            }
+
+            addLog(`[!] Đang kết nối mạng viễn thông toàn cầu để khóa mục tiêu [${target}]...`, 'color: #00ffff; text-shadow: 0 0 5px #00ffff;');
+            
+            if (trackerMarker) {
+                map.removeLayer(trackerMarker);
+                trackerMarker = null;
+            }
+
+            try {
+                const eventSource = new EventSource(`/api/tracker?target=${encodeURIComponent(target)}`);
+                
+                eventSource.onmessage = function(event) {
+                    const line = event.data;
+                    if (line.trim() !== '') {
+                        addLog(line, 'color: #88ccff;');
+                        
+                        // Parse tọa độ để đưa lên bản đồ
+                        let lat = null, lon = null;
+                        if (line.includes('Vĩ độ') || line.includes('Vị trí mới')) {
+                            const parts = line.split(':');
+                            const coordsStr = parts[parts.length - 1].trim();
+                            if(coordsStr.includes(',')) { // SSE "Vị trí mới: lat, lon"
+                                const coords = coordsStr.split(',');
+                                lat = parseFloat(coords[0]);
+                                lon = parseFloat(coords[1]);
+                            } else { // Khởi điểm "Vĩ độ (Latitude): lat"
+                                lat = parseFloat(coordsStr);
+                            }
+                        }
+                        
+                        // Tạm lưu lat nếu là dòng Vĩ độ (của Khởi điểm)
+                        if (line.includes('Vĩ độ')) {
+                            window.tempLat = lat;
+                        }
+                        if (line.includes('Kinh độ')) {
+                            const parts = line.split(':');
+                            lon = parseFloat(parts[parts.length - 1].trim());
+                            lat = window.tempLat;
+                        }
+
+                        // Cập nhật vị trí trên bản đồ Leaflet
+                        if (lat && lon) {
+                            if (!trackerMarker) {
+                                map.setView([lat, lon], 16);
+                                trackerMarker = L.marker([lat, lon], {
+                                    icon: L.divIcon({
+                                        className: 'pulsing-icon',
+                                        iconSize: [20, 20]
+                                    })
+                                }).addTo(map).bindPopup(`<b>MỤC TIÊU: ${target}</b><br>Trạng thái: Đang bị theo dõi`).openPopup();
+                            } else {
+                                // Di chuyển mượt mà (Pan)
+                                trackerMarker.setLatLng([lat, lon]);
+                                map.panTo([lat, lon]);
+                            }
+                        }
+                        
+                        if (line.includes('MẤT DẤU')) {
+                            eventSource.close();
+                            if(trackerMarker) trackerMarker.closePopup();
+                        }
+                    }
+                };
+                
+                eventSource.onerror = function(err) {
+                    eventSource.close();
+                    addLog("\n[-] Kết nối Vệ tinh bị ngắt!", 'color: red;');
+                };
+
+            } catch(e) { 
+                addLog("\n[-] Lỗi khởi tạo Vệ tinh Omni-Tracker!", 'color: red;'); 
+            }
+        }
+    </script>
+</body>
+</html>

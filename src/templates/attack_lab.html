@@ -1,0 +1,443 @@
+<!-- 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoMapper - ATTACK LAB OMEGA</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+        
+        body {
+            background-color: #030005; color: #00ffcc;
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; min-height: 100vh;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Toán học chìm làm nền */
+        .math-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; opacity: 0.05; pointer-events: none;
+            background-image: 
+                url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><text x="10" y="50" fill="%23fff" font-size="20" font-family="monospace">C ≡ M^e (mod n)</text><text x="50" y="150" fill="%23fff" font-size="18" font-family="monospace">a^(p-1) ≡ 1 (mod p)</text><text x="200" y="80" fill="%23fff" font-size="22" font-family="monospace">As ≡ e (mod q)</text><text x="100" y="250" fill="%23fff" font-size="16" font-family="monospace">H(m || k) ⊕ k2</text><text x="250" y="300" fill="%23fff" font-size="19" font-family="monospace">Shor: O((log N)^3)</text></svg>');
+        }
+        
+        /* Navbar Styles (Đồng bộ với Radar) */
+        .navbar {
+            background: rgba(10, 0, 20, 0.8); padding: 10px 20px; display: flex; justify-content: center;
+            gap: 20px; border-bottom: 2px solid #00ffcc; margin-bottom: 25px;
+            backdrop-filter: blur(5px); box-shadow: 0 5px 20px rgba(0, 255, 204, 0.2);
+        }
+        .nav-btn {
+            background: rgba(0,0,0,0.5); color: #555; text-decoration: none; padding: 12px 25px;
+            font-family: 'Share Tech Mono', sans-serif; font-weight: bold; border: 1px solid #555; 
+            transition: 0.3s; text-transform: uppercase; letter-spacing: 2px;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%);
+        }
+        .nav-btn:hover { 
+            background: #00ffcc; color: #000; box-shadow: 0 0 20px #00ffcc; border-color: #00ffcc; 
+        }
+        .nav-btn.attack { color: #ff0055; border-color: #ff0055; }
+        .nav-btn.attack.active, .nav-btn.attack:hover { background: #ff0055; color: #fff; box-shadow: 0 0 20px #ff0055; }
+
+        h1 { 
+            text-align: center; color: #ff0055; text-shadow: 0 0 15px #ff0055, 0 0 30px #ff0000; 
+            letter-spacing: 5px; font-family: 'Share Tech Mono', sans-serif; margin-bottom: 30px;
+        }
+        
+        .lab-grid {
+            display: flex; flex-direction: column; gap: 30px; max-width: 1200px; margin: 0 auto; width: 100%;
+            padding-bottom: 50px;
+        }
+        
+        .core-box {
+            background: rgba(0, 10, 20, 0.6); border: 1px solid #00ffcc; padding: 20px;
+            box-shadow: inset 0 0 20px rgba(0, 255, 204, 0.05);
+            display: flex; flex-direction: column; gap: 15px; position: relative;
+            backdrop-filter: blur(3px);
+        }
+        .core-title {
+            color: #fff; font-size: 1.3rem; border-bottom: 1px solid #00ffcc; padding-bottom: 10px;
+            margin-bottom: 5px; text-transform: uppercase; text-shadow: 0 0 10px #00ffcc;
+            display: flex; justify-content: space-between;
+        }
+        .math-hint {
+            font-size: 0.9rem; color: #888; text-shadow: none; font-weight: normal;
+        }
+        
+        /* Form Controls */
+        .input-group {
+            display: flex; flex-wrap: wrap; gap: 10px; margin-top: 5px;
+        }
+        input[type="text"] {
+            background: rgba(0,0,0,0.8); color: #fff; border: 1px solid #555; padding: 12px;
+            flex: 1 1 200px; font-family: inherit; font-size: 16px; outline: none; box-sizing: border-box;
+            transition: 0.3s; width: 100%;
+        }
+        input[type="text"]:focus { border-color: #00ffcc; box-shadow: 0 0 10px rgba(0,255,204,0.3); }
+        
+        button {
+            background: transparent; color: #00ffcc; border: 1px solid #00ffcc; padding: 12px 25px;
+            cursor: pointer; font-family: inherit; font-weight: bold; transition: 0.3s; width: auto;
+            min-width: 160px; box-sizing: border-box; text-transform: uppercase; letter-spacing: 1px;
+            flex: 0 0 auto;
+        }
+        button:hover { background: #00ffcc; color: #000; box-shadow: 0 0 15px #00ffcc; }
+        
+        /* Terminal Output */
+        .console-output {
+            background: #000; border: 1px solid #222; border-left: 3px solid #00ffcc; padding: 15px; 
+            height: 220px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap;
+            font-size: 14px; color: #00ffcc; font-family: 'Courier New', Courier, monospace;
+            word-wrap: break-word; overflow-wrap: break-word; word-break: break-all;
+        }
+
+        /* --- THEME RIÊNG CHO TỪNG LÕI --- */
+        
+        /* LÕI 1: QUANTUM PREDICTION (Cyan/Blue) */
+        .core-1 { border-color: #00aaff; box-shadow: inset 0 0 20px rgba(0, 170, 255, 0.1); }
+        .core-1 .core-title { border-bottom-color: #00aaff; text-shadow: 0 0 10px #00aaff; color: #cceeff; }
+        .core-1 button { color: #00aaff; border-color: #00aaff; }
+        .core-1 button:hover { background: #00aaff; color: #000; box-shadow: 0 0 15px #00aaff; }
+        .core-1 input[type="text"]:focus { border-color: #00aaff; box-shadow: 0 0 10px rgba(0,170,255,0.3); }
+        .core-1 .console-output { border-left-color: #00aaff; color: #88ccff; }
+
+        /* LÕI 2: POLYMORPHIC FORGE (Purple/Magenta) */
+        .core-2 { border-color: #ff00ff; box-shadow: inset 0 0 20px rgba(255, 0, 255, 0.1); }
+        .core-2 .core-title { border-bottom-color: #ff00ff; text-shadow: 0 0 10px #ff00ff; color: #ffccff; }
+        .core-2 button { color: #ff00ff; border-color: #ff00ff; }
+        .core-2 button:hover { background: #ff00ff; color: #000; box-shadow: 0 0 15px #ff00ff; }
+        .core-2 input[type="text"]:focus { border-color: #ff00ff; box-shadow: 0 0 10px rgba(255,0,255,0.3); }
+        .core-2 .console-output { border-left-color: #ff00ff; color: #ff99ff; }
+
+        /* LÕI 3: GHOST DROP C2 (Red/Crimson) */
+        .core-3 { border-color: #ff0033; box-shadow: inset 0 0 20px rgba(255, 0, 51, 0.1); }
+        .core-3 .core-title { border-bottom-color: #ff0033; text-shadow: 0 0 10px #ff0033; color: #ffcccc; }
+        .core-3 button { color: #ff0033; border-color: #ff0033; }
+        .core-3 button:hover { background: #ff0033; color: #fff; box-shadow: 0 0 15px #ff0033; }
+        .core-3 input[type="text"]:focus { border-color: #ff0033; box-shadow: 0 0 10px rgba(255,0,51,0.3); }
+        .core-3 .console-output { border-left-color: #ff0033; color: #ff6666; }
+        
+        /* LÕI 4: KERNEL RANSOMWARE (Toxic Green) */
+        .core-4 { border-color: #39ff14; box-shadow: inset 0 0 20px rgba(57, 255, 20, 0.1); }
+        .core-4 .core-title { border-bottom-color: #39ff14; text-shadow: 0 0 10px #39ff14; color: #b3ffb3; }
+        .core-4 button { color: #39ff14; border-color: #39ff14; }
+        .core-4 button:hover { background: #39ff14; color: #000; box-shadow: 0 0 15px #39ff14; }
+        .core-4 input[type="text"]:focus { border-color: #39ff14; box-shadow: 0 0 10px rgba(57, 255, 20, 0.3); }
+        .core-4 .console-output { border-left-color: #39ff14; color: #80ff80; }
+
+        /* LÕI 5: DEFI DRAINER (Gold/Yellow) */
+        .core-5 { border-color: #ffd700; box-shadow: inset 0 0 20px rgba(255, 215, 0, 0.1); }
+        .core-5 .core-title { border-bottom-color: #ffd700; text-shadow: 0 0 10px #ffd700; color: #ffeb99; }
+        .core-5 button { color: #ffd700; border-color: #ffd700; }
+        .core-5 button:hover { background: #ffd700; color: #000; box-shadow: 0 0 15px #ffd700; }
+        .core-5 input[type="text"]:focus { border-color: #ffd700; box-shadow: 0 0 10px rgba(255, 215, 0, 0.3); }
+        .core-5 .console-output { border-left-color: #ffd700; color: #ffdf33; }
+
+        /* LÕI 6: AI DEEPFAKE SOCIAL (Orange/Fire) */
+        .core-6 { border-color: #ff6600; box-shadow: inset 0 0 20px rgba(255, 102, 0, 0.1); }
+        .core-6 .core-title { border-bottom-color: #ff6600; text-shadow: 0 0 10px #ff6600; color: #ffb380; }
+        .core-6 button { color: #ff6600; border-color: #ff6600; }
+        .core-6 button:hover { background: #ff6600; color: #fff; box-shadow: 0 0 15px #ff6600; }
+        .core-6 input[type="text"]:focus { border-color: #ff6600; box-shadow: 0 0 10px rgba(255, 102, 0, 0.3); }
+        .core-6 .console-output { border-left-color: #ff6600; color: #ff8533; }
+        
+        /* LÕI 7: DDOS BOTNET (White/Ghost) */
+        .core-7 { border-color: #ffffff; box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.1); }
+        .core-7 .core-title { border-bottom-color: #ffffff; text-shadow: 0 0 10px #ffffff; color: #cccccc; }
+        .core-7 button { color: #ffffff; border-color: #ffffff; }
+        .core-7 button:hover { background: #ffffff; color: #000; box-shadow: 0 0 15px #ffffff; }
+        .core-7 input[type="text"]:focus { border-color: #ffffff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.3); }
+        .core-7 .console-output { border-left-color: #ffffff; color: #e6e6e6; }
+        
+        .dos-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 5px 10px;
+            font-size: 0.9rem;
+            text-shadow: 0 0 10px #fff;
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+            z-index: 100;
+        }
+        .dos-btn:hover {
+            background: #fff;
+            color: #000;
+            box-shadow: 0 0 25px #fff;
+        }
+
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div class="math-bg"></div>
+    
+    <button class="dos-btn" onclick="runDosIndependent()">🌩️ KÍCH HOẠT DOS ĐỘC LẬP</button>
+
+    <div class="navbar">
+        <a href="/" class="nav-btn">RADAR TRINH SÁT (OMNI)</a>
+        <a href="/attack_lab" class="nav-btn attack active">PHÒNG THÍ NGHIỆM VŨ KHÍ</a>
+    </div>
+
+    <h1>☠️ LÕI CẤM TỐI THƯỢNG ☠️</h1>
+    
+    <div class="lab-grid">
+        
+        <!-- NÚT TẤN CÔNG LIÊN HOÀN (ONE-CLICK) -->
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button onclick="runAllCores()" id="omega-strike-btn" style="background: rgba(255,0,0,0.2); color: #ff0055; border: 2px solid #ff0055; padding: 20px 40px; font-size: 1.5rem; text-shadow: 0 0 10px #ff0055; box-shadow: 0 0 20px rgba(255,0,85,0.4); width: 100%; max-width: 600px;">
+                ☢️ THI TRIỂN CHUỖI TẤN CÔNG LIÊN HOÀN (ONE-CLICK) ☢️
+            </button>
+            <p style="color: #888; font-size: 0.9rem; margin-top: 10px;">Toàn bộ 3 Lõi Vũ Khí Nền Tảng (1-3) sẽ được kích hoạt tự động theo dây chuyền.</p>
+        </div>
+
+        <!-- CORE 1: QUANTUM PREDICTION ENGINE -->
+        <div class="core-box core-1">
+            <div class="core-title">
+                <span>[LÕI 1] QUANTUM PREDICTION ENGINE</span>
+                <span class="math-hint">O((log N)³) - Shor's Algorithm</span>
+            </div>
+            <p>Mô phỏng máy tính Lượng tử bẻ khóa RSA/ECC của mục tiêu để dự đoán thời gian sụp đổ hệ thống.</p>
+            <div class="input-group">
+                <div id="display-target" class="auto-target-box" style="background: rgba(0,0,0,0.8); color: #00aaff; border: 1px solid #00aaff; padding: 12px; flex: 1 1 200px; box-sizing: border-box;">[TỰ ĐỘNG KHÓA MỤC TIÊU TỪ RADAR]</div>
+            </div>
+            <div class="console-output" id="quantum-console">Hệ thống Lượng tử đang ở trạng thái ngủ...</div>
+        </div>
+
+        <!-- CORE 2: POLYMORPHIC PAYLOAD FORGE -->
+        <div class="core-box core-2">
+            <div class="core-title">
+                <span>[LÕI 2] POLYMORPHIC PAYLOAD FORGE</span>
+                <span class="math-hint">C = M ⊕ K (Runtime Obfuscation)</span>
+            </div>
+            <p>Não bộ Phi-3 đúc mã độc Python tự động biến hình (Polymorphic) và chạy hoàn toàn trên RAM (Fileless).</p>
+            <div class="input-group">
+                <div class="auto-target-box" style="background: rgba(0,0,0,0.8); color: #ff00ff; border: 1px solid #ff00ff; padding: 12px; flex: 1 1 200px; box-sizing: border-box;">[AUTO] Kịch bản: Thu thập toàn bộ Mật khẩu, biến hình & Fileless.</div>
+            </div>
+            <div class="console-output" id="forge-console">Lò đúc Đa hình đang chờ Lõi 1 hoàn tất...</div>
+        </div>
+
+        <!-- CORE 3: COVERT CRYPTO-TUNNEL -->
+        <div class="core-box core-3">
+            <div class="core-title">
+                <span>[LÕI 3] GHOST DROP C2 TUNNEL</span>
+                <span class="math-hint">ZKP Auth & AES-GCM 256-bit ICMP</span>
+            </div>
+            <p>Trạm điều khiển ngầm. Tự động gửi lệnh khai thác và hút dữ liệu qua lỗ hổng Tường lửa bằng gói tin ICMP/Ping.</p>
+            <div class="input-group">
+                <div class="auto-target-box" style="background: rgba(0,0,0,0.8); color: #ff0033; border: 1px solid #ff0033; padding: 12px; flex: 1 1 200px; box-sizing: border-box;">[AUTO] Lệnh: Hút /etc/shadow & Xóa dấu vết Syslog.</div>
+            </div>
+            <div class="console-output" id="c2-console">Trạm C2 đang chờ Lõi 2 cấp phát payload...</div>
+        </div>
+
+        <!-- NÚT TẤN CÔNG MỞ RỘNG (4-6) -->
+        <div style="text-align: center; margin-bottom: 20px; margin-top: 20px;">
+            <button onclick="runExpandedCores()" id="expanded-strike-btn" style="background: rgba(255,215,0,0.2); color: #ffd700; border: 2px solid #ffd700; padding: 20px 40px; font-size: 1.5rem; text-shadow: 0 0 10px #ffd700; box-shadow: 0 0 20px rgba(255,215,0,0.4); width: 100%; max-width: 600px;">
+                ☢️ THI TRIỂN TẤN CÔNG MỞ RỘNG (4-6) ☢️
+            </button>
+            <p style="color: #888; font-size: 0.9rem; margin-top: 10px;">Toàn bộ 3 Lõi Mở Rộng (Ransomware, Drainer, Deepfake) sẽ được kích hoạt liên hoàn.</p>
+        </div>
+
+        <!-- CORE 4: KERNEL RANSOMWARE -->
+        <div class="core-box core-4">
+            <div class="core-title">
+                <span>[LÕI 4] KERNEL RANSOMWARE (Lưỡi Hái Tử Thần)</span>
+                <span class="math-hint">ChaCha20-Poly1305 & RSA-4096</span>
+            </div>
+            <p>Mã hóa siêu tốc toàn bộ thư mục gốc của mục tiêu, đòi tiền chuộc bằng Monero (XMR).</p>
+            <div class="input-group">
+                <button onclick="runRansomware()">⚠️ PHÁT ĐỘNG RANSOMWARE</button>
+                <div class="auto-target-box" style="background: rgba(0,0,0,0.8); color: #39ff14; border: 1px solid #39ff14; padding: 12px; flex: 1 1 200px; box-sizing: border-box;">[AUTO] Lệnh: Khai thác Kernel SMBv3, Khóa Database.</div>
+            </div>
+            <div class="console-output" id="ransomware-console">Lưỡi hái tử thần đang mài sắc...</div>
+        </div>
+
+        <!-- CORE 5: DEFI SMART CONTRACT DRAINER -->
+        <div class="core-box core-5">
+            <div class="core-title">
+                <span>[LÕI 5] DEFI SMART CONTRACT DRAINER</span>
+                <span class="math-hint">Flash Loan & Reentrancy Exploitation</span>
+            </div>
+            <p>Tấn công chuỗi khối (Blockchain), bòn rút cạn kiệt thanh khoản của các sàn DEX, rửa tiền qua Tornado Cash.</p>
+            <div class="input-group">
+                <button onclick="runDrainer()">🪙 HÚT CẠN THANH KHOẢN (DRAIN)</button>
+                <div class="auto-target-box" style="background: rgba(0,0,0,0.8); color: #ffd700; border: 1px solid #ffd700; padding: 12px; flex: 1 1 200px; box-sizing: border-box;">[AUTO] Mục tiêu: OmegaSwap Protocol (Ethereum).</div>
+            </div>
+            <div class="console-output" id="drainer-console">Ký sinh trùng Web3 đang ngủ đông...</div>
+        </div>
+
+        <!-- CORE 6: AI DEEPFAKE SOCIAL ENGINEERING -->
+        <div class="core-box core-6">
+            <div class="core-title">
+                <span>[LÕI 6] AI DEEPFAKE SOCIAL ENGINEERING</span>
+                <span class="math-hint">Spear-Phishing & Realtime Voice Cloning</span>
+            </div>
+            <p>Sử dụng AI tạo tin nhắn lừa đảo và giọng nói giả của CEO để qua mặt hàng rào xác thực nhân sự.</p>
+            <div class="input-group">
+                <button onclick="runDeepfake()">🎭 SINH DEEPFAKE PHISHING</button>
+                <div class="auto-target-box" style="background: rgba(0,0,0,0.8); color: #ff6600; border: 1px solid #ff6600; padding: 12px; flex: 1 1 200px; box-sizing: border-box;">[AUTO] Kịch bản: Yêu cầu chuyển tiền khẩn cấp từ CEO.</div>
+            </div>
+            <div class="console-output" id="deepfake-console">AI Deepfake đang chờ nạp kịch bản thao túng tâm lý...</div>
+        </div>
+
+        <!-- CORE 7: DDOS BOTNET (VŨ KHÍ HỦY DIỆT HÀNG LOẠT) -->
+        <div class="core-box core-7">
+            <div class="core-title">
+                <span>[LÕI 7] DDOS BOTNET (Vũ Khí Hủy Diệt)</span>
+                <span class="math-hint">UDP Amplification & HTTP Flood</span>
+            </div>
+            <p>Triệu hồi mạng lưới 150,000 Botnet để đánh sập máy chủ, xóa sổ mục tiêu khỏi bản đồ mạng (Tango Down).</p>
+            <div class="input-group">
+                <div class="auto-target-box" style="background: rgba(0,0,0,0.8); color: #ffffff; border: 1px solid #ffffff; padding: 12px; flex: 1 1 200px; box-sizing: border-box;">[AUTO] Băng thông: Cực hạn (Maximum Traffic).</div>
+            </div>
+            <div class="console-output" id="dos-console">Botnet đang ở trạng thái ngủ đông, chờ lệnh khai hỏa...</div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentTarget = "AUTO_TARGET_FROM_RADAR";
+
+        window.onload = function() {
+            const savedTarget = localStorage.getItem('omega_target');
+            if(savedTarget) {
+                currentTarget = savedTarget;
+                document.getElementById('display-target').innerText = `[ĐÃ KHÓA MỤC TIÊU TỪ RADAR: ${savedTarget}]`;
+            }
+        };
+
+        async function runAllCores() {
+            const btn = document.getElementById('omega-strike-btn');
+            btn.innerHTML = "⚠️ ĐANG THỰC THI CHIẾN DỊCH TỔNG LỰC... ⚠️";
+            btn.style.borderColor = "#fff";
+            btn.style.color = "#fff";
+            btn.disabled = true;
+
+            // Chạy tuần tự 1 -> 3 để tạo hiệu ứng dây chuyền ban đầu
+            await runQuantum();
+            await runForge();
+            await runC2();
+
+            btn.innerHTML = "☢️ CHIẾN DỊCH HOÀN TẤT. NHẤN ĐỂ BẮN LẠI ☢️";
+            btn.style.borderColor = "#00ffcc";
+            btn.style.color = "#00ffcc";
+            btn.disabled = false;
+        }
+
+        async function runExpandedCores() {
+            const btn = document.getElementById('expanded-strike-btn');
+            btn.innerHTML = "⚠️ ĐANG THỰC THI CHIẾN DỊCH MỞ RỘNG... ⚠️";
+            btn.style.borderColor = "#fff";
+            btn.style.color = "#fff";
+            btn.disabled = true;
+
+            // Chạy tuần tự 4 -> 6
+            await runRansomware();
+            await runDrainer();
+            await runDeepfake();
+
+            btn.innerHTML = "☢️ CHIẾN DỊCH MỞ RỘNG HOÀN TẤT ☢️";
+            btn.style.borderColor = "#ffd700";
+            btn.style.color = "#ffd700";
+            btn.disabled = false;
+        }
+
+        async function runQuantum() {
+            const consoleBox = document.getElementById('quantum-console');
+            consoleBox.innerHTML = `[!] Đang khởi động bộ nén Qubit, tự động khóa mục tiêu [${currentTarget}]... <span class="blink">_</span>\n`;
+            try {
+                const res = await fetch(`/api/quantum?target=${encodeURIComponent(currentTarget)}`);
+                const data = await res.json();
+                consoleBox.innerHTML += data.result;
+            } catch(e) { consoleBox.innerHTML += "\n[-] Lỗi kết nối Máy tính Lượng tử!"; }
+        }
+
+        async function runForge() {
+            const prompt = "Viết kịch bản sinh mã độc fileless bằng Python, tự động thu thập thông tin hệ thống, nén lại và chuẩn bị gửi qua ICMP.";
+            const consoleBox = document.getElementById('forge-console');
+            consoleBox.innerHTML = `[*] Tự động nạp kịch bản vào LLM Phi-3... Đang áp dụng ma trận Đa hình (XOR/Base64)... <span class="blink">_</span>\n`;
+            try {
+                const res = await fetch('/api/forge', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: `prompt=${encodeURIComponent(prompt)}`
+                });
+                const data = await res.json();
+                consoleBox.innerHTML += data.result;
+            } catch(e) { consoleBox.innerHTML += "\n[-] Lò đúc bị quá tải hoặc LLM không phản hồi!"; }
+        }
+
+        async function runC2() {
+            const cmd = "cat /etc/shadow && rm -rf /var/log/syslog";
+            const consoleBox = document.getElementById('c2-console');
+            consoleBox.innerHTML = `[ZKP Auth: OK] Đang tự động đóng gói lệnh khai thác... Bắn qua ICMP Echo... <span class="blink">_</span>\n`;
+            try {
+                const res = await fetch('/api/c2', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: `command=${encodeURIComponent(cmd)}`
+                });
+                const data = await res.json();
+                consoleBox.innerHTML += data.result;
+            } catch(e) { consoleBox.innerHTML += "\n[-] Mất tín hiệu Tunnel!"; }
+        }
+
+        async function runRansomware() {
+            const consoleBox = document.getElementById('ransomware-console');
+            consoleBox.innerHTML = `[!] Đang khởi chạy Lưỡi hái Tử thần (ChaCha20) vào mục tiêu [${currentTarget}]... <span class="blink">_</span>\n`;
+            try {
+                const res = await fetch(`/api/ransomware?target=${encodeURIComponent(currentTarget)}`);
+                const data = await res.json();
+                consoleBox.innerHTML += data.result;
+            } catch(e) { consoleBox.innerHTML += "\n[-] Lỗi kết nối tiến trình Ransomware!"; }
+        }
+
+        async function runDrainer() {
+            const consoleBox = document.getElementById('drainer-console');
+            consoleBox.innerHTML = `[*] Đang phóng Ký sinh trùng Web3 vào mạng lưới... <span class="blink">_</span>\n`;
+            try {
+                const res = await fetch(`/api/drainer`);
+                const data = await res.json();
+                consoleBox.innerHTML += data.result;
+            } catch(e) { consoleBox.innerHTML += "\n[-] Lỗi kết nối tiến trình Smart Contract Drainer!"; }
+        }
+
+        async function runDeepfake() {
+            const consoleBox = document.getElementById('deepfake-console');
+            consoleBox.innerHTML = `[*] Đang thu thập dữ liệu OSINT và kích hoạt AI Deepfake... <span class="blink">_</span>\n`;
+            try {
+                const res = await fetch(`/api/deepfake?target=${encodeURIComponent(currentTarget)}`);
+                const data = await res.json();
+                consoleBox.innerHTML += data.result;
+            } catch(e) { consoleBox.innerHTML += "\n[-] Lỗi kết nối tiến trình AI Deepfake!"; }
+        }
+
+        async function runDos() {
+            const consoleBox = document.getElementById('dos-console');
+            consoleBox.innerHTML = `[!] Đang triệu hồi Botnet đánh sập mục tiêu [${currentTarget}]... <span class="blink">_</span>\n`;
+            try {
+                const res = await fetch(`/api/dos?target=${encodeURIComponent(currentTarget)}`);
+                const data = await res.json();
+                consoleBox.innerHTML += data.result;
+            } catch(e) { consoleBox.innerHTML += "\n[-] Lỗi kết nối máy chủ điều khiển Botnet!"; }
+        }
+
+        // Kích hoạt độc lập từ nút góc trên cùng
+        async function runDosIndependent() {
+            // Scroll xuống dưới cùng để xem kết quả
+            document.querySelector('.core-7').scrollIntoView({ behavior: 'smooth' });
+            await runDos();
+        }
+    </script>
+</body>
+</html>

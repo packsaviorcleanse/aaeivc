@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoMapper - Khai Thác Bản Đồ (OMNI-RADAR)</title>
+    <!-- Leaflet CSS cho Bản đồ -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            color: #00ff00;
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        #header {
+            padding: 15px 30px;
+            background: linear-gradient(90deg, #111, #222);
+            border-bottom: 2px solid #ff003c;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.2);
+            z-index: 1000;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: #fff;
+            text-shadow: 0 0 10px #ff003c;
+            letter-spacing: 2px;
+        }
+
+        .control-panel {
+            display: flex;
+            gap: 15px;
+        }
+
+        input {
+            background: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px 15px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            width: 250px;
+            outline: none;
+            transition: box-shadow 0.3s;
+        }
+
+        input:focus {
+            box-shadow: 0 0 10px #00ff00;
+        }
+
+        button {
+            background: #ff003c;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px rgba(255,0,60,0.5);
+        }
+
+        button:hover {
+            background: #fff;
+            color: #ff003c;
+            box-shadow: 0 0 20px #ff003c;
+        }
+
+        #main-container {
+            display: flex;
+            flex: 1;
+        }
+
+        #map {
+            flex: 2;
+            height: 100%;
+            background: #000;
+            border-right: 2px solid #222;
+        }
+
+        #log-panel {
+            flex: 1;
+            padding: 20px;
+            background: rgba(0, 20, 0, 0.9);
+            overflow-y: auto;
+            box-shadow: inset 0 0 30px rgba(0, 255, 0, 0.1);
+        }
+
+        .log-entry {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #004400;
+            animation: fadeIn 0.5s;
+        }
+
+        .log-time {
+            color: #888;
+            font-size: 0.8rem;
+        }
+        
+        .log-danger {
+            color: #ff003c;
+            font-weight: bold;
+        }
+
+        /* Hiệu ứng Hồng tâm nhấp nháy */
+        .pulsing-icon {
+            border-radius: 50%;
+            background: #ff003c;
+            box-shadow: 0 0 10px #ff003c, 0 0 20px #ff003c, 0 0 40px #ff003c;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tùy chỉnh màu đen cho bản đồ Leaflet */
+        .leaflet-layer,
+        .leaflet-control-zoom-in,
+        .leaflet-control-zoom-out,
+        .leaflet-control-attribution {
+            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(120%);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <h1>[OMNI-RADAR] TRUNG TÂM ĐIỀU KHIỂN</h1>
+        <div class="control-panel">
+            <input type="text" id="targetInput" placeholder="Nhập mục tiêu (VD: shopee.vn)">
+            <button onclick="launchRadar()">Khai Hỏa Radar</button>
+        </div>
+    </div>
+
+    <div id="main-container">
+        <div id="map"></div>
+        <div id="log-panel">
+            <div class="log-entry">
+                <span class="log-time">SYSTEM_READY</span><br>
+                <span>Hệ thống theo dõi vệ tinh GeoIP đã sẵn sàng. Chờ lệnh Chỉ huy...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Khởi tạo bản đồ ở chế độ tối
+        var map = L.map('map', {
+            center: [20.0, 0.0],
+            zoom: 2,
+            zoomControl: false
+        });
+
+        // Dùng Tile CartoDB Dark Matter (rất hợp phong cách Hacker)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: 'CryptoMapper Red Team',
+            maxZoom: 19
+        }).addTo(map);
+
+        var currentMarker = null;
+
+        function addLog(message, isDanger = false) {
+            const logPanel = document.getElementById('log-panel');
+            const time = new Date().toLocaleTimeString();
+            const logClass = isDanger ? 'log-danger' : '';
+            
+            const logHTML = `
+                <div class="log-entry">
+                    <span class="log-time">[${time}]</span><br>
+                    <span class="${logClass}">${message}</span>
+                </div>
+            `;
+            logPanel.insertAdjacentHTML('afterbegin', logHTML);
+        }
+
+        async function launchRadar() {
+            const target = document.getElementById('targetInput').value;
+            if (!target) {
+                addLog("LỖI: Vui lòng nhập mục tiêu!", true);
+                return;
+            }
+
+            addLog(`Đang khởi động vệ tinh quét: ${target}...`);
+            
+            try {
+                // Gọi API IP-API trực tiếp từ Frontend
+                const response = await fetch(`http://ip-api.com/json/${target}`);
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    const lat = data.lat;
+                    const lon = data.lon;
+
+                    addLog(`ĐÃ TÌM THẤY TỌA ĐỘ MÁY CHỦ: Vĩ độ ${lat}, Kinh độ ${lon}`, true);
+                    addLog(`ISP: ${data.isp} - Quốc gia: ${data.country}`);
+
+                    // Xóa marker cũ nếu có
+                    if (currentMarker) {
+                        map.removeLayer(currentMarker);
+                    }
+
+                    // Đưa camera bay tới mục tiêu (Hiệu ứng điện ảnh)
+                    map.flyTo([lat, lon], 12, {
+                        animate: true,
+                        duration: 2.5
+                    });
+
+                    // Đợi camera bay xong rồi cắm cờ
+                    setTimeout(() => {
+                        const pulseIcon = L.divIcon({
+                            className: 'pulsing-icon',
+                            iconSize: [20, 20]
+                        });
+
+                        currentMarker = L.marker([lat, lon], {icon: pulseIcon}).addTo(map);
+                        currentMarker.bindPopup(`<b>Mục tiêu: ${target}</b><br>IP: ${data.query}<br>ISP: ${data.isp}`).openPopup();
+                        
+                        addLog(`ĐÃ KHÓA HỒNG TÂM VÀO MỤC TIÊU!`, true);
+                    }, 2500);
+
+                } else {
+                    addLog(`Thất bại: Không thể định vị ${target}. Máy chủ ẩn danh?`, true);
+                }
+            } catch (error) {
+                addLog(`Lỗi kết nối Radar: ${error.message}`, true);
+            }
+        }
+    </script>
+</body>
+</html>
